@@ -1,0 +1,46 @@
+# ============================================================
+# تشغيل الموقع كخدمة دائمة 24/7 مع إعادة تشغيل تلقائية.
+# الاستخدام على VPS:
+#   docker compose up -d --build
+# ============================================================
+services:
+  web:
+    build: .
+    container_name: worldcup-web
+    ports:
+      - "3000:3000"
+    # متغيّرات البيئة من ملف .env.production (أنشئه على الخادم)
+    env_file:
+      - .env.production
+    # إعادة التشغيل تلقائياً عند أي تعطّل أو إعادة إقلاع للخادم
+    restart: always
+    # فحص صحّة دوري — يضمن بقاء الخدمة حيّة
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # وسيط عكسي مع HTTPS تلقائي — يعمل فقط عند تفعيل البروفايل tls:
+  #   DOMAIN=yourdomain.com docker compose --profile tls up -d --build
+  caddy:
+    image: caddy:2-alpine
+    container_name: worldcup-caddy
+    profiles: ["tls"]
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

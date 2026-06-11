@@ -1,0 +1,6 @@
+# وسيط عكسي مع شهادة HTTPS تلقائية (Let's Encrypt).
+# يقرأ اسم الدومين من متغيّر البيئة DOMAIN.
+{$DOMAIN} {
+	reverse_proxy web:3000
+	encode gzip
+}
